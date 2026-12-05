@@ -26,6 +26,7 @@ const CreateProductModal = () => {
     name: "",
     description: "",
     price: "",
+    mrp: "",
     category: defaultCategoryOptions[0],
     stock: "",
     model_3d_url: "",
@@ -57,6 +58,7 @@ const CreateProductModal = () => {
     data.append("name", formData.name);
     data.append("description", formData.description);
     data.append("price", formData.price);
+    data.append("mrp", formData.mrp || "");
     data.append("category", formData.category);
     data.append("stock", formData.stock);
     data.append("model_3d_url", formData.model_3d_url || "");
@@ -160,8 +162,29 @@ const CreateProductModal = () => {
             />
           </div>
 
-          {/* Stock Reserve */}
+          {/* Optional MRP */}
           <div>
+            <label className="block text-slate-300 font-medium mb-1.5">
+              Standard Retail MRP (Optional)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              placeholder="e.g., 120.00 (cut price)"
+              value={formData.mrp}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  mrp: e.target.value,
+                })
+              }
+              className="w-full bg-[#080B11] border border-white/10 rounded-xl px-4 py-2.5 text-slate-200 focus:border-amber-400/60 focus:outline-none placeholder:text-slate-500"
+            />
+          </div>
+
+          {/* Stock Reserve */}
+          <div className="col-span-1 md:col-span-2">
             <label className="block text-slate-300 font-medium mb-1.5">
               Reserve Stock (Units)
             </label>

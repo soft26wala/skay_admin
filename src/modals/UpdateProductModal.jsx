@@ -184,12 +184,13 @@ const UpdateProductModal = ({ selectedProduct }) => {
           {/* MRP */}
           <div>
             <label className="block text-slate-300 font-medium mb-1.5">
-              Standard Retail MRP ($)
+              Standard Retail MRP (Optional)
             </label>
             <input
               type="number"
               step="0.01"
-              placeholder="MRP"
+              min="0"
+              placeholder="Optional cut price (e.g., 120.00)"
               value={formData.mrp}
               onChange={(e) =>
                 setFormData({ ...formData, mrp: e.target.value })
