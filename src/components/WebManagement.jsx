@@ -175,7 +175,7 @@ const WebManagement = () => {
           cardStyle: { ...DEFAULT_BACKGROUND_SETTINGS.cardStyle, ...(parsed.cardStyle || {}) },
         };
       }
-    } catch (e) {}
+    } catch (e) { }
     return DEFAULT_BACKGROUND_SETTINGS;
   });
 
@@ -633,18 +633,16 @@ const WebManagement = () => {
                 setActiveTab(tab.id);
                 setShowAddForm(false);
               }}
-              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl font-medium text-xs transition-all ${
-                isActive
+              className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl font-medium text-xs transition-all ${isActive
                   ? "bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent text-amber-300 border border-amber-400/40 shadow-luxury-glow font-bold"
                   : "bg-white/[0.03] text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] border border-white/[0.05]"
-              }`}
+                }`}
             >
               <span className={isActive ? "text-amber-300" : "text-slate-400"}>{tab.icon}</span>
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full ${
-                  isActive ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "bg-white/[0.06] text-slate-400"
-                }`}
+                className={`text-[10px] px-2 py-0.5 rounded-full ${isActive ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "bg-white/[0.06] text-slate-400"
+                  }`}
               >
                 {tab.count}
               </span>
@@ -1413,11 +1411,10 @@ const WebManagement = () => {
               {/* Preset 1: Day Azure Sky (2-Color) */}
               <div
                 onClick={() => setBgSettings({ ...bgSettings, theme: "sky-day" })}
-                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${
-                  bgSettings.theme === "sky-day"
+                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${bgSettings.theme === "sky-day"
                     ? "bg-[#131B2A] border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.2)] ring-1 ring-amber-400"
                     : "bg-[#0E131F]/90 border-white/[0.08] hover:border-white/20 hover:bg-[#121826]"
-                }`}
+                  }`}
               >
                 {/* Visual Swatch */}
                 <div
@@ -1473,11 +1470,10 @@ const WebManagement = () => {
               {/* Preset 2: Sunset Horizon Sky (2-Color) */}
               <div
                 onClick={() => setBgSettings({ ...bgSettings, theme: "sky-sunset" })}
-                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${
-                  bgSettings.theme === "sky-sunset"
+                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${bgSettings.theme === "sky-sunset"
                     ? "bg-[#181524] border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.2)] ring-1 ring-amber-400"
                     : "bg-[#0E131F]/90 border-white/[0.08] hover:border-white/20 hover:bg-[#121826]"
-                }`}
+                  }`}
               >
                 {/* Visual Swatch */}
                 <div
@@ -1541,11 +1537,10 @@ const WebManagement = () => {
                     },
                   }))
                 }
-                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${
-                  bgSettings.theme === "custom"
+                className={`relative rounded-2xl p-5 cursor-pointer transition-all duration-300 border flex flex-col justify-between overflow-hidden group ${bgSettings.theme === "custom"
                     ? "bg-[#141824] border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.2)] ring-1 ring-amber-400"
                     : "bg-[#0E131F]/90 border-white/[0.08] hover:border-white/20 hover:bg-[#121826]"
-                }`}
+                  }`}
               >
                 {/* Visual Swatch */}
                 <div
@@ -1750,11 +1745,10 @@ const WebManagement = () => {
                         key={ang.value}
                         type="button"
                         onClick={() => updateCustomSettings({ angle: ang.value })}
-                        className={`px-2 py-1.5 rounded-lg text-xs font-medium transition ${
-                          (bgSettings.custom?.angle || "180deg") === ang.value
+                        className={`px-2 py-1.5 rounded-lg text-xs font-medium transition ${(bgSettings.custom?.angle || "180deg") === ang.value
                             ? "bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold"
                             : "bg-white/[0.04] text-slate-400 hover:text-slate-200 border border-white/[0.06]"
-                        }`}
+                          }`}
                       >
                         {ang.label}
                       </button>
@@ -1791,11 +1785,10 @@ const WebManagement = () => {
                 onClick={() =>
                   setBgSettings({ ...bgSettings, enableClouds: !bgSettings.enableClouds })
                 }
-                className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs font-bold transition border ${
-                  bgSettings.enableClouds
+                className={`flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs font-bold transition border ${bgSettings.enableClouds
                     ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-lg"
                     : "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                }`}
+                  }`}
               >
                 <Cloud className="w-4 h-4" />
                 <span>{bgSettings.enableClouds ? "Clouds Animation: ON" : "Clouds Animation: OFF"}</span>
@@ -1819,11 +1812,10 @@ const WebManagement = () => {
                         key={spd.id}
                         type="button"
                         onClick={() => setBgSettings({ ...bgSettings, cloudSpeed: spd.id })}
-                        className={`p-2 rounded-xl text-center transition border ${
-                          (bgSettings.cloudSpeed || "normal") === spd.id
+                        className={`p-2 rounded-xl text-center transition border ${(bgSettings.cloudSpeed || "normal") === spd.id
                             ? "bg-sky-500/20 text-sky-200 border-sky-400/40 font-bold shadow-md"
                             : "bg-black/30 text-slate-400 border-white/[0.06] hover:bg-white/[0.04]"
-                        }`}
+                          }`}
                       >
                         <div className="text-xs font-semibold">{spd.label}</div>
                         <div className="text-[10px] text-slate-400 font-mono">{spd.sub}</div>
@@ -1847,11 +1839,10 @@ const WebManagement = () => {
                         key={den.id}
                         type="button"
                         onClick={() => setBgSettings({ ...bgSettings, cloudDensity: den.id })}
-                        className={`p-2 rounded-xl text-center transition border ${
-                          (bgSettings.cloudDensity || "high") === den.id
+                        className={`p-2 rounded-xl text-center transition border ${(bgSettings.cloudDensity || "high") === den.id
                             ? "bg-sky-500/20 text-sky-200 border-sky-400/40 font-bold shadow-md"
                             : "bg-black/30 text-slate-400 border-white/[0.06] hover:bg-white/[0.04]"
-                        }`}
+                          }`}
                       >
                         <div className="text-xs font-semibold">{den.label}</div>
                         <div className="text-[10px] text-slate-400 font-mono">{den.count}</div>

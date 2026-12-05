@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { createNewProduct } from "../store/slices/productsSlice";
 import { toggleCreateProductModal } from "../store/slices/extraSlice";
-import { LoaderCircle, X, Sparkles, UploadCloud, Image as ImageIcon } from "lucide-react";
+import { LoaderCircle, X, Sparkles, UploadCloud, Image as ImageIcon, Box } from "lucide-react";
 import { axiosInstance } from "../lib/axios";
 
 const defaultCategoryOptions = [
@@ -28,6 +28,7 @@ const CreateProductModal = () => {
     price: "",
     category: defaultCategoryOptions[0],
     stock: "",
+    model_3d_url: "",
     images: [],
   });
 
@@ -58,6 +59,7 @@ const CreateProductModal = () => {
     data.append("price", formData.price);
     data.append("category", formData.category);
     data.append("stock", formData.stock);
+    data.append("model_3d_url", formData.model_3d_url || "");
 
     for (let i = 0; i < formData.images.length; i++) {
       data.append("images", formData.images[i]);
@@ -206,6 +208,29 @@ const CreateProductModal = () => {
                 PNG, JPG, or WEBP up to 10MB each
               </p>
             </div>
+          </div>
+
+          {/* 3D Model URL (Sketchfab / GLB / Embed) */}
+          <div className="col-span-1 md:col-span-2">
+            <label className="flex items-center gap-1.5 text-slate-300 font-medium mb-1.5">
+              <Box className="w-3.5 h-3.5 text-amber-400" />
+              <span>3D Model URL (Optional — Sketchfab, Spline, .GLB/.GLTF, or Embed)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="https://sketchfab.com/3d-models/... or https://.../model.glb"
+              value={formData.model_3d_url}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  model_3d_url: e.target.value,
+                })
+              }
+              className="w-full bg-[#080B11] border border-white/10 rounded-xl px-4 py-2.5 text-slate-200 focus:border-amber-400/60 focus:outline-none placeholder:text-slate-500"
+            />
+            <p className="text-[10px] text-slate-500 mt-1">
+              Paste a Sketchfab link, embed iframe URL, or direct .glb/.gltf 3D file link to enable interactive 3D View on product page.
+            </p>
           </div>
 
           {/* Description */}
