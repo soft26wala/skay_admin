@@ -44,6 +44,20 @@ export const DEFAULT_BACKGROUND_SETTINGS = {
     btnBg: "#b98822",
     btnTextColor: "#ffffff",
     borderColor: "rgba(220, 210, 190, 0.7)",
+    glassEnabled: false,
+    glassTransparency: 0.2,
+    glassBlur: 5,
+    glassColor: "#ffffff",
+    glassOutline: 0.3,
+    glassShadow: "0 4px 30px rgba(0, 0, 0, 0.1)",
+  },
+  bgLight: {
+    enabled: false,
+    color1: "#38bdf8",
+    color2: "#fbbf24",
+    color3: "#c084fc",
+    color4: "#f472b6",
+    opacity: 50,
   },
 };
 
@@ -245,6 +259,34 @@ const SkyCloudsBackground = ({ previewSettings = null, isPreview = false }) => {
             : "radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(254, 240, 138, 0.28) 35%, transparent 70%)",
         }}
       />
+
+      {/* 1b. Optional 4-Color Ambient BG Lights */}
+      {settings.bgLight?.enabled && (
+        <div
+          className="absolute inset-0 pointer-events-none transition-opacity duration-700"
+          style={{
+            opacity: (settings.bgLight?.opacity !== undefined ? settings.bgLight.opacity : 50) / 100,
+          }}
+        >
+          {[
+            { color: settings.bgLight?.color1 || "#38bdf8", pos: { top: "-12%", left: "-8%" } },
+            { color: settings.bgLight?.color2 || "#fbbf24", pos: { top: "4%", right: "-8%" } },
+            { color: settings.bgLight?.color3 || "#c084fc", pos: { bottom: "4%", left: "6%" } },
+            { color: settings.bgLight?.color4 || "#f472b6", pos: { bottom: "-10%", right: "6%" } },
+          ].map((orb, idx) => (
+            <div
+              key={idx}
+              className={`absolute rounded-full pointer-events-none ${
+                isPreview ? "w-[220px] h-[220px] blur-[45px]" : "w-[560px] h-[560px] blur-[95px]"
+              }`}
+              style={{
+                ...orb.pos,
+                background: `radial-gradient(circle, ${orb.color} 0%, transparent 70%)`,
+              }}
+            />
+          ))}
+        </div>
+      )}
 
       {/* 2. Horizon Light Haze */}
       <div

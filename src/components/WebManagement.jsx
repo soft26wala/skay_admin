@@ -29,6 +29,40 @@ import { axiosInstance } from "../lib/axios";
 import { toast } from "react-toastify";
 import SkyCloudsBackground, { DEFAULT_BACKGROUND_SETTINGS } from "./SkyCloudsBackground";
 
+const DEFAULT_WHY_CHOOSE_SECTION = {
+  isVisible: true,
+  badge: "The Skay Products Philosophy",
+  title: "Why Choose Skay Products?",
+  subtitle: "Artisanal Mastery • Clinical Precision • Sacred Purity",
+  numberColor: "rgba(200, 10, 200, 0.2)",
+};
+
+const parseCssColorToHexAndAlpha = (colorStr, fallbackHex = "#c80ac8", fallbackAlpha = 0.2) => {
+  if (!colorStr || typeof colorStr !== "string") return { hex: fallbackHex, alpha: fallbackAlpha };
+  const trimmed = colorStr.trim();
+  const rgbaMatch = trimmed.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (rgbaMatch) {
+    const toHex = (n) => Math.max(0, Math.min(255, parseInt(n, 10) || 0)).toString(16).padStart(2, "0");
+    const hex = `#${toHex(rgbaMatch[1])}${toHex(rgbaMatch[2])}${toHex(rgbaMatch[3])}`;
+    const alpha = rgbaMatch[4] !== undefined ? Math.max(0, Math.min(1, parseFloat(rgbaMatch[4]))) : 1;
+    return { hex, alpha };
+  }
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) {
+    return { hex: trimmed.toLowerCase(), alpha: 1 };
+  }
+  return { hex: fallbackHex, alpha: fallbackAlpha };
+};
+
+const hexAndAlphaToRgba = (hex, alpha) => {
+  const clean = (hex || "#c80ac8").replace("#", "");
+  if (clean.length !== 6) return `rgba(200, 10, 200, ${alpha})`;
+  const r = parseInt(clean.slice(0, 2), 16) || 0;
+  const g = parseInt(clean.slice(2, 4), 16) || 0;
+  const b = parseInt(clean.slice(4, 6), 16) || 0;
+  const a = Number(Math.max(0, Math.min(1, alpha)).toFixed(2));
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+};
+
 
 // Helper to resolve images across Cloudinary, server uploads, and client assets
 
@@ -164,6 +198,9 @@ const WebManagement = () => {
       "Step into our tranquil compounding suites and consultation chambers, where generational wisdom meets modern clinical precision.",
   });
   const [whyChooseFeatures, setWhyChooseFeatures] = useState([]);
+  const [whyChooseSection, setWhyChooseSection] = useState({
+    ...DEFAULT_WHY_CHOOSE_SECTION,
+  });
   const [announcementText, setAnnouncementText] = useState(
     "Haute Formulation & Complimentary Concierge Delivery on Orders Above $75 CAD"
   );
@@ -196,6 +233,7 @@ const WebManagement = () => {
           preset2: { ...DEFAULT_BACKGROUND_SETTINGS.preset2, ...(parsed.preset2 || {}) },
           custom: { ...DEFAULT_BACKGROUND_SETTINGS.custom, ...(parsed.custom || {}) },
           cardStyle: { ...DEFAULT_BACKGROUND_SETTINGS.cardStyle, ...(parsed.cardStyle || {}) },
+          bgLight: { ...DEFAULT_BACKGROUND_SETTINGS.bgLight, ...(parsed.bgLight || {}) },
         };
       }
     } catch (e) { }
@@ -220,6 +258,17 @@ const WebManagement = () => {
       cardStyle: {
         ...DEFAULT_BACKGROUND_SETTINGS.cardStyle,
         ...(prev.cardStyle || {}),
+        ...updates,
+      },
+    }));
+  };
+
+  const updateBgLight = (updates) => {
+    setBgSettings((prev) => ({
+      ...prev,
+      bgLight: {
+        ...DEFAULT_BACKGROUND_SETTINGS.bgLight,
+        ...(prev.bgLight || {}),
         ...updates,
       },
     }));
@@ -281,6 +330,9 @@ const WebManagement = () => {
         setSanctumSection((prev) => ({ ...prev, ...sanctumRes.data.section }));
       }
       if (whyRes?.data?.features) setWhyChooseFeatures(whyRes.data.features);
+      if (whyRes?.data?.section) {
+        setWhyChooseSection((prev) => ({ ...prev, ...whyRes.data.section }));
+      }
       if (annRes?.data?.announcement) setAnnouncementText(annRes.data.announcement);
       if (footerRes?.data?.footer) {
         setFooterInfo((prev) => ({ ...prev, ...footerRes.data.footer }));
@@ -293,6 +345,7 @@ const WebManagement = () => {
           preset2: { ...DEFAULT_BACKGROUND_SETTINGS.preset2, ...(bgRes.data.background.preset2 || {}) },
           custom: { ...DEFAULT_BACKGROUND_SETTINGS.custom, ...(bgRes.data.background.custom || {}) },
           cardStyle: { ...DEFAULT_BACKGROUND_SETTINGS.cardStyle, ...(bgRes.data.background.cardStyle || {}) },
+          bgLight: { ...DEFAULT_BACKGROUND_SETTINGS.bgLight, ...(bgRes.data.background.bgLight || {}) },
         };
         setBgSettings(bgData);
         localStorage.setItem("site_background_settings", JSON.stringify(bgData));
@@ -576,6 +629,27 @@ const WebManagement = () => {
       toast.success(res?.data?.message || "Announcement bar updated successfully!");
     } catch (err) {
       toast.error("Failed to update announcement bar.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveWhyChooseSection = async (e, overridePayload) => {
+    if (e) e.preventDefault();
+    setSubmitting(true);
+    const payload = overridePayload
+      ? { ...overridePayload }
+      : { ...whyChooseSection };
+    try {
+      const res = await axiosInstance.post("/web/why-choose/settings", payload);
+      if (res?.data?.section) {
+        setWhyChooseSection(res.data.section);
+      } else {
+        setWhyChooseSection(payload);
+      }
+      toast.success(res?.data?.message || "Why Choose Us settings updated!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update Why Choose Us settings.");
     } finally {
       setSubmitting(false);
     }
@@ -1245,6 +1319,207 @@ const WebManagement = () => {
       {/* ========================================================================= */}
       {activeTab === "why-choose" && (
         <div className="mt-6 space-y-6">
+          {/* Why Choose Us Section Heading, Number Color & Reset Card */}
+          {(() => {
+            const parsedNumColor = parseCssColorToHexAndAlpha(whyChooseSection.numberColor);
+            return (
+              <form
+                onSubmit={(e) => handleSaveWhyChooseSection(e)}
+                className="bg-[#0F1420]/95 backdrop-blur-xl p-5 sm:p-6 rounded-2xl border border-amber-500/25 shadow-xl space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+                  <div>
+                    <h3 className="font-serif-luxury text-lg font-bold text-white flex items-center gap-2">
+                      <Palette className="w-4 h-4 text-amber-400" />
+                      <span>Why Choose Us Style, 01/02 Number Color &amp; Heading</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Customize the 01, 02 feature number color, section heading, or reset back to default (rgba(200, 10, 200, 0.2)).
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() =>
+                      handleSaveWhyChooseSection(null, {
+                        ...whyChooseSection,
+                        isVisible: !whyChooseSection.isVisible,
+                      })
+                    }
+                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all border ${
+                      whyChooseSection.isVisible
+                        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/25"
+                        : "bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25"
+                    }`}
+                  >
+                    {whyChooseSection.isVisible ? (
+                      <>
+                        <Eye className="w-4 h-4" />
+                        <span>Visible on Website (Click to Hide)</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="w-4 h-4" />
+                        <span>Hidden on Website (Click to Show)</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Feature Number (01, 02) Color Controls + Preview */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 bg-black/35 p-4 rounded-xl border border-white/[0.08]">
+                  <div className="lg:col-span-2 space-y-3">
+                    <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                      01, 02 Number Color (CSS / RGBA / Hex)
+                    </label>
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+                      <input
+                        type="color"
+                        value={parsedNumColor.hex}
+                        onChange={(e) =>
+                          setWhyChooseSection({
+                            ...whyChooseSection,
+                            numberColor: hexAndAlphaToRgba(e.target.value, parsedNumColor.alpha),
+                          })
+                        }
+                        className="w-11 h-11 rounded-xl border-2 border-white/20 cursor-pointer bg-transparent flex-shrink-0"
+                        title="Pick Number Color"
+                      />
+                      <input
+                        type="text"
+                        value={whyChooseSection.numberColor || ""}
+                        onChange={(e) =>
+                          setWhyChooseSection({
+                            ...whyChooseSection,
+                            numberColor: e.target.value,
+                          })
+                        }
+                        placeholder="rgba(200, 10, 200, 0.2)"
+                        className="flex-1 bg-black/60 border border-white/[0.1] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-100 font-mono focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Number Opacity:</span>
+                        <span className="font-mono text-amber-300">
+                          {Math.round(parsedNumColor.alpha * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="5"
+                        max="100"
+                        value={Math.round(parsedNumColor.alpha * 100)}
+                        onChange={(e) =>
+                          setWhyChooseSection({
+                            ...whyChooseSection,
+                            numberColor: hexAndAlphaToRgba(
+                              parsedNumColor.hex,
+                              parseInt(e.target.value, 10) / 100
+                            ),
+                          })
+                        }
+                        className="w-full accent-amber-400 h-1.5 bg-black/60 rounded-lg cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Live Preview */}
+                  <div className="rounded-xl border border-white/[0.1] bg-gradient-to-b from-sky-200 via-amber-50 to-rose-200 p-4 flex flex-col items-center justify-center text-center">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-600 mb-1">
+                      Live Number Preview
+                    </span>
+                    <span
+                      className="text-6xl font-serif font-bold leading-none select-none"
+                      style={{
+                        color:
+                          whyChooseSection.numberColor || DEFAULT_WHY_CHOOSE_SECTION.numberColor,
+                      }}
+                    >
+                      01
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-700 mt-2">
+                      {whyChooseSection.numberColor || DEFAULT_WHY_CHOOSE_SECTION.numberColor}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Section Heading Fields */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Top Pill Badge
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="The Skay Products Philosophy"
+                      value={whyChooseSection.badge}
+                      onChange={(e) =>
+                        setWhyChooseSection({ ...whyChooseSection, badge: e.target.value })
+                      }
+                      className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Section Heading Title
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Why Choose Skay Products?"
+                      value={whyChooseSection.title}
+                      onChange={(e) =>
+                        setWhyChooseSection({ ...whyChooseSection, title: e.target.value })
+                      }
+                      className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-400 mb-1">
+                      Section Subtitle
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Artisanal Mastery • Clinical Precision • Sacred Purity"
+                      value={whyChooseSection.subtitle}
+                      onChange={(e) =>
+                        setWhyChooseSection({ ...whyChooseSection, subtitle: e.target.value })
+                      }
+                      className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-white/[0.08]">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleSaveWhyChooseSection(null, { ...DEFAULT_WHY_CHOOSE_SECTION })}
+                    className="px-4 py-2 border border-white/[0.12] rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/[0.06] flex items-center gap-1.5 transition"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Reset Default</span>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black font-bold rounded-xl text-xs shadow-luxury-glow hover:brightness-110 flex items-center gap-2 transition"
+                  >
+                    {submitting ? (
+                      <LoaderCircle className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4" />
+                    )}
+                    <span>Save Why Choose Settings</span>
+                  </button>
+                </div>
+              </form>
+            );
+          })()}
+
           {showAddForm && (
             <div className="bg-[#0F1420]/95 backdrop-blur-xl p-6 rounded-2xl border border-amber-500/30 shadow-2xl animate-fade-in">
               <h3 className="font-serif-luxury text-lg font-bold text-gold-gradient mb-4 flex items-center gap-2">
@@ -2256,6 +2531,132 @@ const WebManagement = () => {
             )}
           </div>
 
+          {/* Section 2B: BG Light (4-Color Ambient Background Glow Orbs) */}
+          {(() => {
+            const bl = { ...DEFAULT_BACKGROUND_SETTINGS.bgLight, ...(bgSettings.bgLight || {}) };
+            const lightFields = [
+              { key: "color1", label: "Light 1 Color", pos: "Top Left" },
+              { key: "color2", label: "Light 2 Color", pos: "Top Right" },
+              { key: "color3", label: "Light 3 Color", pos: "Bottom Left" },
+              { key: "color4", label: "Light 4 Color", pos: "Bottom Right" },
+            ];
+            return (
+              <div className="bg-gradient-to-b from-[#131926] to-[#0C101A] p-6 rounded-2xl border border-white/[0.08] shadow-card-luxury space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-white/[0.08] gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-400/20 flex items-center justify-center text-amber-300">
+                      <Sun className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-serif-luxury text-base font-bold text-slate-100 flex items-center gap-2">
+                        <span>BG Light (4 Ambient Background Colors)</span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded border font-sans font-bold ${
+                            bl.enabled
+                              ? "text-emerald-300 bg-emerald-400/10 border-emerald-400/20"
+                              : "text-slate-400 bg-white/[0.05] border-white/10"
+                          }`}
+                        >
+                          {bl.enabled ? "ON • Active" : "OFF • Default"}
+                        </span>
+                      </h4>
+                      <p className="text-xs text-slate-400">
+                        Optional 4-color glowing ambient background lights behind clouds &amp; glass cards. Off by default; turn ON whenever needed.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {bl.enabled && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateBgLight({
+                            ...DEFAULT_BACKGROUND_SETTINGS.bgLight,
+                            enabled: true,
+                          })
+                        }
+                        className="px-3 py-2 rounded-xl border border-white/[0.12] text-xs font-semibold text-slate-300 hover:bg-white/[0.06] flex items-center gap-1.5 transition"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Reset Light Colors</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => updateBgLight({ enabled: !bl.enabled })}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition border ${
+                        bl.enabled
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-lg"
+                          : "bg-slate-800/70 text-slate-300 border-white/[0.12] hover:bg-white/[0.08]"
+                      }`}
+                    >
+                      <Sun className="w-4 h-4" />
+                      <span>{bl.enabled ? "BG Light: ON" : "BG Light: OFF (Click to Turn ON)"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {bl.enabled && (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {lightFields.map((lf) => (
+                        <div
+                          key={lf.key}
+                          className="bg-black/40 p-4 rounded-xl border border-white/[0.08] space-y-3"
+                        >
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold text-slate-200 uppercase tracking-wider">
+                              {lf.label}
+                            </label>
+                            <span className="text-[10px] font-mono text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded">
+                              {lf.pos}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              value={bl[lf.key] || "#38bdf8"}
+                              onChange={(e) => updateBgLight({ [lf.key]: e.target.value })}
+                              className="w-11 h-11 rounded-xl border-2 border-white/20 cursor-pointer bg-transparent flex-shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={bl[lf.key] || "#38bdf8"}
+                              onChange={(e) => updateBgLight({ [lf.key]: e.target.value })}
+                              className="w-full bg-black/60 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 font-mono uppercase focus:ring-1 focus:ring-amber-400"
+                              placeholder="#38bdf8"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Light Brightness / Intensity */}
+                    <div className="space-y-2 max-w-md">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+                        <span>BG Light Glow Intensity / Opacity</span>
+                        <span className="font-mono text-amber-300 font-bold">
+                          {bl.opacity !== undefined ? bl.opacity : 50}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min="15"
+                        max="95"
+                        value={bl.opacity !== undefined ? bl.opacity : 50}
+                        onChange={(e) =>
+                          updateBgLight({ opacity: parseInt(e.target.value, 10) })
+                        }
+                        className="w-full accent-amber-400 h-2 bg-black/60 rounded-lg cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Section 3: Product Card Styling & Colors (Card Background, Text, and Button Color Editor) */}
           <div className="bg-gradient-to-b from-[#131926] to-[#0C101A] p-6 rounded-2xl border border-white/[0.08] shadow-card-luxury space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-white/[0.08] gap-3">
@@ -2329,6 +2730,7 @@ const WebManagement = () => {
                         btnTextColor: preset.btnText,
                         priceColor: preset.price,
                         categoryColor: preset.price,
+                        glassEnabled: false,
                       })
                     }
                     className="px-2.5 py-1 rounded-lg text-[11px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-slate-300 hover:text-amber-300 transition"
@@ -2503,6 +2905,213 @@ const WebManagement = () => {
                 </div>
               </div>
             </div>
+
+            {/* Glassmorphism Effect (css.glass Style Controls) */}
+            {(() => {
+              const cs = { ...DEFAULT_BACKGROUND_SETTINGS.cardStyle, ...(bgSettings.cardStyle || {}) };
+              const isGlass = cs.glassEnabled === true;
+              const glassColor = cs.glassColor || "#ffffff";
+              const glassTransparency = cs.glassTransparency !== undefined ? Number(cs.glassTransparency) : 0.2;
+              const glassBlur = cs.glassBlur !== undefined ? Number(cs.glassBlur) : 5;
+              const glassOutline = cs.glassOutline !== undefined ? Number(cs.glassOutline) : 0.3;
+              const glassShadow = cs.glassShadow || "0 4px 30px rgba(0, 0, 0, 0.1)";
+
+              const bgRgba = hexAndAlphaToRgba(glassColor, glassTransparency);
+              const borderRgba = hexAndAlphaToRgba(glassColor, glassOutline);
+              const generatedCss = `background: ${bgRgba};\nbox-shadow: ${glassShadow};\nbackdrop-filter: blur(${glassBlur}px);\n-webkit-backdrop-filter: blur(${glassBlur}px);\nborder: 1px solid ${borderRgba};`;
+
+              return (
+                <div className="bg-black/45 p-5 rounded-2xl border border-sky-400/25 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+                    <div>
+                      <h5 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                        <span>Glassmorphism Card Effect (css.glass Generator)</span>
+                        <span
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                            isGlass
+                              ? "text-emerald-300 bg-emerald-500/15 border-emerald-400/30"
+                              : "text-slate-400 bg-white/[0.05] border-white/10"
+                          }`}
+                        >
+                          {isGlass ? "ON • Glass Active" : "OFF • Default #FFFFFF"}
+                        </span>
+                      </h5>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Turn ON to apply translucent frosted glass effect (css.glass style) to product &amp; category cards. Keep OFF for solid #FFFFFF cards.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {isGlass && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCardStyle({
+                              glassEnabled: true,
+                              glassColor: "#ffffff",
+                              glassTransparency: 0.2,
+                              glassBlur: 5,
+                              glassOutline: 0.3,
+                              glassShadow: "0 4px 30px rgba(0, 0, 0, 0.1)",
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-xl border border-white/[0.12] text-[11px] font-semibold text-slate-300 hover:bg-white/[0.06] flex items-center gap-1.5 transition"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>Reset css.glass Default</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateCardStyle({
+                            glassEnabled: !isGlass,
+                            glassColor: cs.glassColor || "#ffffff",
+                            glassTransparency: cs.glassTransparency !== undefined ? cs.glassTransparency : 0.2,
+                            glassBlur: cs.glassBlur !== undefined ? cs.glassBlur : 5,
+                            glassOutline: cs.glassOutline !== undefined ? cs.glassOutline : 0.3,
+                            glassShadow: cs.glassShadow || "0 4px 30px rgba(0, 0, 0, 0.1)",
+                          })
+                        }
+                        className={`px-4 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2 ${
+                          isGlass
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/30"
+                            : "bg-sky-500/20 text-sky-200 border-sky-400/40 hover:bg-sky-500/30"
+                        }`}
+                      >
+                        {isGlass ? "Glass Effect: ON (Click to Turn OFF)" : "Enable Glass Effect"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {isGlass && (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                      {/* Left: css.glass Sliders */}
+                      <div className="space-y-4">
+                        {/* TRANSPARENCY */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <span>Transparency</span>
+                            <span className="font-mono text-amber-300">{glassTransparency.toFixed(2)}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value={glassTransparency}
+                            onChange={(e) =>
+                              updateCardStyle({ glassTransparency: parseFloat(e.target.value) })
+                            }
+                            className="w-full accent-amber-400 h-1.5 bg-black/60 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        {/* BLUR */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <span>Blur</span>
+                            <span className="font-mono text-amber-300">{glassBlur}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="25"
+                            step="0.5"
+                            value={glassBlur}
+                            onChange={(e) =>
+                              updateCardStyle({ glassBlur: parseFloat(e.target.value) })
+                            }
+                            className="w-full accent-amber-400 h-1.5 bg-black/60 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        {/* COLOR */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <span>Glass Tint Color</span>
+                            <span className="font-mono text-sky-300">{glassColor.toUpperCase()}</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <input
+                              type="color"
+                              value={glassColor}
+                              onChange={(e) => updateCardStyle({ glassColor: e.target.value })}
+                              className="w-10 h-10 rounded-xl border-2 border-white/20 cursor-pointer bg-transparent flex-shrink-0"
+                            />
+                            <input
+                              type="text"
+                              value={glassColor}
+                              onChange={(e) => updateCardStyle({ glassColor: e.target.value })}
+                              className="w-full bg-black/60 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 font-mono uppercase focus:ring-1 focus:ring-amber-400"
+                              placeholder="#ffffff"
+                            />
+                          </div>
+                        </div>
+
+                        {/* OUTLINE */}
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            <span>Outline Opacity</span>
+                            <span className="font-mono text-amber-300">{glassOutline.toFixed(2)}</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.01"
+                            value={glassOutline}
+                            onChange={(e) =>
+                              updateCardStyle({ glassOutline: parseFloat(e.target.value) })
+                            }
+                            className="w-full accent-amber-400 h-1.5 bg-black/60 rounded-lg cursor-pointer"
+                          />
+                        </div>
+
+                        {/* BOX SHADOW */}
+                        <div className="space-y-1.5">
+                          <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
+                            Box Shadow
+                          </label>
+                          <input
+                            type="text"
+                            value={glassShadow}
+                            onChange={(e) => updateCardStyle({ glassShadow: e.target.value })}
+                            placeholder="0 4px 30px rgba(0, 0, 0, 0.1)"
+                            className="w-full bg-black/60 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 font-mono focus:ring-1 focus:ring-amber-400"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Right: Generated CSS Output */}
+                      <div className="flex flex-col justify-between bg-[#090D16] rounded-xl border border-white/[0.1] p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                            Generated CSS (css.glass)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(generatedCss);
+                              toast.success("Glass CSS copied!");
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-semibold text-slate-200 transition"
+                          >
+                            Copy CSS
+                          </button>
+                        </div>
+                        <pre className="text-xs font-mono text-sky-200 bg-black/50 p-3.5 rounded-xl border border-white/[0.06] overflow-x-auto leading-relaxed whitespace-pre-wrap">
+                          {generatedCss}
+                        </pre>
+                        <p className="text-[11px] text-slate-400">
+                          Save Background Theme below to publish this Glass Effect live on Category &amp; Product cards.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Section 4: Live Interactive Preview Window (Admin Mockup with Product Card) */}
@@ -2538,15 +3147,38 @@ const WebManagement = () => {
               </div>
 
               {/* Sample Floating Storefront Product Card (Real-Time Live Styling Reflection) */}
-              <div
-                className="relative z-10 max-w-xs mx-auto w-full p-5 rounded-2xl border transition-all duration-300 shadow-2xl flex flex-col justify-between my-4 animate-fade-in"
-                style={{
-                  backgroundColor: bgSettings.cardStyle?.bg || "#ffffff",
-                  opacity: (bgSettings.cardStyle?.bgOpacity !== undefined ? bgSettings.cardStyle.bgOpacity : 95) / 100,
-                  borderColor: bgSettings.cardStyle?.borderColor || "rgba(220, 210, 190, 0.7)",
-                  color: bgSettings.cardStyle?.textColor || "#1f2937",
-                }}
-              >
+              {(() => {
+                const cs = { ...DEFAULT_BACKGROUND_SETTINGS.cardStyle, ...(bgSettings.cardStyle || {}) };
+                const isGlass = cs.glassEnabled === true;
+                const glassColor = cs.glassColor || "#ffffff";
+                const glassTransparency = cs.glassTransparency !== undefined ? Number(cs.glassTransparency) : 0.2;
+                const glassBlur = cs.glassBlur !== undefined ? Number(cs.glassBlur) : 5;
+                const glassOutline = cs.glassOutline !== undefined ? Number(cs.glassOutline) : 0.3;
+                const glassShadow = cs.glassShadow || "0 4px 30px rgba(0, 0, 0, 0.1)";
+
+                const previewCardStyle = isGlass
+                  ? {
+                      background: hexAndAlphaToRgba(glassColor, glassTransparency),
+                      boxShadow: glassShadow,
+                      backdropFilter: `blur(${glassBlur}px)`,
+                      WebkitBackdropFilter: `blur(${glassBlur}px)`,
+                      borderColor: hexAndAlphaToRgba(glassColor, glassOutline),
+                      color: cs.textColor || "#1f2937",
+                    }
+                  : {
+                      background:
+                        cs.bg && cs.bg.startsWith("#") && cs.bgOpacity !== undefined && cs.bgOpacity < 100
+                          ? hexAndAlphaToRgba(cs.bg, cs.bgOpacity / 100)
+                          : cs.bg || "#ffffff",
+                      borderColor: cs.borderColor || "rgba(220, 210, 190, 0.7)",
+                      color: cs.textColor || "#1f2937",
+                    };
+
+                return (
+                  <div
+                    className="relative z-10 max-w-xs mx-auto w-full p-5 rounded-2xl border transition-all duration-300 shadow-2xl flex flex-col justify-between my-4 animate-fade-in"
+                    style={previewCardStyle}
+                  >
                 {/* Product Image Area */}
                 <div className="relative overflow-hidden rounded-xl mb-3 aspect-square bg-slate-100/70 border border-black/5 flex items-center justify-center p-4">
                   <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-sky-400/20 via-sky-500/30 to-amber-500/20 border border-sky-400/40 flex flex-col items-center justify-center text-center p-2 shadow-inner">
@@ -2613,6 +3245,8 @@ const WebManagement = () => {
                   </button>
                 </div>
               </div>
+                );
+              })()}
 
               {/* Bottom Notification Pill */}
               <div className="relative z-10 flex items-center justify-center text-center">
