@@ -34,6 +34,7 @@ const UpdateProductModal = ({ selectedProduct }) => {
 
   const [existingImages, setExistingImages] = useState([]);
   const [newImages, setNewImages] = useState([]);
+  const [model3DFile, setModel3DFile] = useState(null);
 
   useEffect(() => {
     const fetchDBCategories = async () => {
@@ -63,6 +64,7 @@ const UpdateProductModal = ({ selectedProduct }) => {
       });
 
       setExistingImages(selectedProduct.images || []);
+      setModel3DFile(null);
     }
   }, [selectedProduct]);
 
@@ -87,6 +89,9 @@ const UpdateProductModal = ({ selectedProduct }) => {
     data.append("stock", formData.stock);
     data.append("mrp", formData.mrp);
     data.append("model_3d_url", formData.model_3d_url || "");
+    if (model3DFile) {
+      data.append("model_3d_file", model3DFile);
+    }
 
     data.append("existingImages", JSON.stringify(existingImages));
 
@@ -216,23 +221,44 @@ const UpdateProductModal = ({ selectedProduct }) => {
             />
           </div>
 
-          {/* 3D Model URL (Sketchfab / GLB / Embed) */}
-          <div className="col-span-1 md:col-span-2">
-            <label className="flex items-center gap-1.5 text-slate-300 font-medium mb-1.5">
+          {/* 3D Model URL OR Direct .GLB/.GLTF File Upload */}
+          <div className="col-span-1 md:col-span-2 space-y-2">
+            <label className="flex items-center gap-1.5 text-slate-300 font-medium">
               <Box className="w-3.5 h-3.5 text-amber-400" />
-              <span>3D Model URL (Optional — Sketchfab, Spline, .GLB/.GLTF, or Embed)</span>
+              <span>3D Model URL or .GLB File (Optional — Sketchfab, Meshy.ai, Spline, .GLB/.GLTF)</span>
             </label>
             <input
               type="text"
-              placeholder="https://sketchfab.com/3d-models/... or https://.../model.glb"
+              placeholder="https://sketchfab.com/3d-models/... or https://www.meshy.ai/... or .glb URL"
               value={formData.model_3d_url}
               onChange={(e) =>
                 setFormData({ ...formData, model_3d_url: e.target.value })
               }
               className="w-full bg-[#080B11] border border-white/10 rounded-xl px-4 py-2.5 text-slate-200 focus:border-amber-400/60 focus:outline-none placeholder:text-slate-500"
             />
-            <p className="text-[10px] text-slate-500 mt-1">
-              Paste a Sketchfab link, embed iframe URL, or direct .glb/.gltf 3D file link to enable interactive 3D View on product page.
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-400/30 cursor-pointer text-[11px] font-semibold transition">
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>{model3DFile ? model3DFile.name : "Upload .GLB / .GLTF File (from Meshy.ai)"}</span>
+                <input
+                  type="file"
+                  accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+                  onChange={(e) => setModel3DFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+              </label>
+              {model3DFile && (
+                <button
+                  type="button"
+                  onClick={() => setModel3DFile(null)}
+                  className="text-[11px] text-rose-400 hover:text-rose-300"
+                >
+                  Clear file
+                </button>
+              )}
+            </div>
+            <p className="text-[10px] text-slate-500">
+              Tip: For Meshy.ai models, either download &amp; upload the .GLB file above (recommended) or paste a Sketchfab/GLB URL.
             </p>
           </div>
 

@@ -22,6 +22,7 @@ import {
   Wind,
   Sliders,
   Eye,
+  EyeOff,
   ShoppingBag,
 } from "lucide-react";
 import { axiosInstance } from "../lib/axios";
@@ -155,10 +156,32 @@ const WebManagement = () => {
   const [heroSlides, setHeroSlides] = useState([]);
   const [categories, setCategories] = useState([]);
   const [sanctumSpaces, setSanctumSpaces] = useState([]);
+  const [sanctumSection, setSanctumSection] = useState({
+    isVisible: true,
+    badge: "The Atelier Spaces",
+    title: "Inside Our Wellness Sanctum",
+    subtitle:
+      "Step into our tranquil compounding suites and consultation chambers, where generational wisdom meets modern clinical precision.",
+  });
   const [whyChooseFeatures, setWhyChooseFeatures] = useState([]);
   const [announcementText, setAnnouncementText] = useState(
     "Haute Formulation & Complimentary Concierge Delivery on Orders Above $75 CAD"
   );
+  const [footerInfo, setFooterInfo] = useState({
+    tagline: "Household & Living Essentials",
+    description:
+      "Thoughtfully curated household products and daily living essentials designed to bring comfort, quality, and timeless warmth into your home.",
+    email: "contact@skayproducts.com",
+    phone: "+91 (0) 11 4982 0000 / Concierge Line",
+    address: "Atelier Pavillon, Heritage Boulevard, New Delhi, India",
+    hours: "Mon – Sat: 9:00 AM – 7:00 PM",
+    copyrightName: "SKAY PRODUCTS",
+    securityBadge: "Secured with 256-Bit SSL Encryption • Helcim & COD Certified",
+    instagram: "",
+    facebook: "",
+    twitter: "",
+    youtube: "",
+  });
 
   // Background Theme & Sky Clouds State
   const [bgSettings, setBgSettings] = useState(() => {
@@ -241,20 +264,27 @@ const WebManagement = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [heroRes, catRes, sanctumRes, whyRes, annRes, bgRes] = await Promise.all([
+      const [heroRes, catRes, sanctumRes, whyRes, annRes, bgRes, footerRes] = await Promise.all([
         axiosInstance.get("/web/hero").catch(() => ({ data: { slides: [] } })),
         axiosInstance.get("/web/categories").catch(() => ({ data: { categories: [] } })),
         axiosInstance.get("/web/sanctum").catch(() => ({ data: { spaces: [] } })),
         axiosInstance.get("/web/why-choose").catch(() => ({ data: { features: [] } })),
         axiosInstance.get("/web/announcement").catch(() => ({ data: { announcement: "" } })),
         axiosInstance.get("/web/background").catch(() => ({ data: { background: null } })),
+        axiosInstance.get("/web/footer").catch(() => ({ data: { footer: null } })),
       ]);
 
       if (heroRes?.data?.slides) setHeroSlides(heroRes.data.slides);
       if (catRes?.data?.categories) setCategories(catRes.data.categories);
       if (sanctumRes?.data?.spaces) setSanctumSpaces(sanctumRes.data.spaces);
+      if (sanctumRes?.data?.section) {
+        setSanctumSection((prev) => ({ ...prev, ...sanctumRes.data.section }));
+      }
       if (whyRes?.data?.features) setWhyChooseFeatures(whyRes.data.features);
       if (annRes?.data?.announcement) setAnnouncementText(annRes.data.announcement);
+      if (footerRes?.data?.footer) {
+        setFooterInfo((prev) => ({ ...prev, ...footerRes.data.footer }));
+      }
       if (bgRes?.data?.background) {
         const bgData = {
           ...DEFAULT_BACKGROUND_SETTINGS,
@@ -551,6 +581,44 @@ const WebManagement = () => {
     }
   };
 
+  const handleSaveSanctumSection = async (e, overrideVisible) => {
+    if (e) e.preventDefault();
+    setSubmitting(true);
+    const payload = {
+      ...sanctumSection,
+      ...(overrideVisible !== undefined && { isVisible: overrideVisible }),
+    };
+    try {
+      const res = await axiosInstance.post("/web/sanctum/settings", payload);
+      if (res?.data?.section) {
+        setSanctumSection(res.data.section);
+      } else {
+        setSanctumSection(payload);
+      }
+      toast.success(res?.data?.message || "Wellness Sanctum section settings saved!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update section settings.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveFooterInfo = async (e) => {
+    if (e) e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await axiosInstance.post("/web/footer", footerInfo);
+      if (res?.data?.footer) {
+        setFooterInfo(res.data.footer);
+      }
+      toast.success(res?.data?.message || "Footer & contact details updated permanently!");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to update footer & contact details.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSaveBackground = async (e) => {
     if (e) e.preventDefault();
     setSubmitting(true);
@@ -573,6 +641,7 @@ const WebManagement = () => {
     { id: "sanctum", label: "Wellness Sanctum", icon: <Sparkles className="w-4 h-4" />, count: sanctumSpaces.length, path: "web/sanctum" },
     { id: "why-choose", label: "Why Choose Us", icon: <CheckCircle2 className="w-4 h-4" />, count: whyChooseFeatures.length, path: "web/why-choose" },
     { id: "announcement", label: "Announcement Bar", icon: <Megaphone className="w-4 h-4" />, count: "Active", path: "web/announcement" },
+    { id: "footer", label: "Footer & Contact", icon: <Globe className="w-4 h-4" />, count: "Brand Info", path: "web/footer" },
     {
       id: "background",
       label: "Sky & Clouds Theme",
@@ -609,7 +678,7 @@ const WebManagement = () => {
             <span>Refresh</span>
           </button>
 
-          {activeTab !== "announcement" && activeTab !== "background" && (
+          {activeTab !== "announcement" && activeTab !== "background" && activeTab !== "footer" && (
             <button
               onClick={() => setShowAddForm(!showAddForm)}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:brightness-110 text-black font-bold rounded-xl text-xs shadow-luxury-glow transition"
@@ -950,6 +1019,109 @@ const WebManagement = () => {
       {/* ========================================================================= */}
       {activeTab === "sanctum" && (
         <div className="mt-6 space-y-6">
+          {/* Section Visibility & Header Settings Card */}
+          <form
+            onSubmit={(e) => handleSaveSanctumSection(e)}
+            className="bg-[#0F1420]/95 backdrop-blur-xl p-5 sm:p-6 rounded-2xl border border-amber-500/25 shadow-xl space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+              <div>
+                <h3 className="font-serif-luxury text-lg font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <span>Section Visibility &amp; Heading</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Hide or customize the &ldquo;Inside Our Wellness Sanctum&rdquo; section on the storefront homepage.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => handleSaveSanctumSection(null, !sanctumSection.isVisible)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all border ${
+                  sanctumSection.isVisible
+                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/25"
+                    : "bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25"
+                }`}
+              >
+                {sanctumSection.isVisible ? (
+                  <>
+                    <Eye className="w-4 h-4" />
+                    <span>Visible on Website (Click to Hide)</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-4 h-4" />
+                    <span>Hidden on Website (Click to Show)</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                  Top Pill Badge
+                </label>
+                <input
+                  type="text"
+                  placeholder="The Atelier Spaces"
+                  value={sanctumSection.badge}
+                  onChange={(e) =>
+                    setSanctumSection({ ...sanctumSection, badge: e.target.value })
+                  }
+                  className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                  Section Heading Title
+                </label>
+                <input
+                  type="text"
+                  placeholder="Inside Our Wellness Sanctum"
+                  value={sanctumSection.title}
+                  onChange={(e) =>
+                    setSanctumSection({ ...sanctumSection, title: e.target.value })
+                  }
+                  className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-400 mb-1">
+                  Section Subtitle / Description
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Section description..."
+                  value={sanctumSection.subtitle}
+                  onChange={(e) =>
+                    setSanctumSection({ ...sanctumSection, subtitle: e.target.value })
+                  }
+                  className="w-full bg-black/40 border border-white/[0.1] rounded-xl px-3 py-2 text-sm text-slate-100 placeholder-slate-600 focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-5 py-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black font-bold rounded-xl text-xs shadow-luxury-glow hover:brightness-110 flex items-center gap-2 transition"
+              >
+                {submitting ? (
+                  <LoaderCircle className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
+                <span>Save Heading &amp; Visibility</span>
+              </button>
+            </div>
+          </form>
+
           {showAddForm && (
             <div className="bg-[#0F1420]/95 backdrop-blur-xl p-6 rounded-2xl border border-amber-500/30 shadow-2xl animate-fade-in">
               <h3 className="font-serif-luxury text-lg font-bold text-gold-gradient mb-4 flex items-center gap-2">
@@ -1330,6 +1502,212 @@ const WebManagement = () => {
                     <>
                       <Check className="w-4 h-4" />
                       <span>Save Announcement</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5a. FOOTER BRAND & CONTACT INFO TAB */}
+      {/* ========================================================================= */}
+      {activeTab === "footer" && (
+        <div className="mt-6 space-y-6 max-w-4xl">
+          <div className="bg-gradient-to-b from-[#131926] to-[#0C101A] p-6 sm:p-8 rounded-2xl border border-white/[0.08] shadow-card-luxury">
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/[0.08]">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-300">
+                <Globe className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-serif-luxury text-lg font-bold text-slate-100">
+                  Footer Brand &amp; Contact Information
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Edit the tagline, bio, email, phone number, address, and social links shown in the website footer and Contact Us page.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveFooterInfo} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Brand Tagline (Below Logo)
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.tagline}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, tagline: e.target.value })}
+                  placeholder="Household & Living Essentials"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Brand Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={footerInfo.description}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, description: e.target.value })}
+                  placeholder="Thoughtfully curated household products..."
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={footerInfo.email}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, email: e.target.value })}
+                  placeholder="contact@skayproducts.com"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Phone Number / Line
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.phone}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, phone: e.target.value })}
+                  placeholder="+1 (XXX) XXX-XXXX"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Office / Store Address
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.address}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, address: e.target.value })}
+                  placeholder="Toronto, Ontario, Canada"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Business Hours (Contact Page)
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.hours || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, hours: e.target.value })}
+                  placeholder="Mon – Sat: 9:00 AM – 7:00 PM"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Copyright Brand Name
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.copyrightName || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, copyrightName: e.target.value })}
+                  placeholder="SKAY PRODUCTS"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Footer Security / Payment Badge Text
+                </label>
+                <input
+                  type="text"
+                  value={footerInfo.securityBadge || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, securityBadge: e.target.value })}
+                  placeholder="Secured with 256-Bit SSL Encryption • Helcim & COD Certified"
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400 focus:border-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2 pt-2 border-t border-white/[0.06]">
+                <p className="text-[11px] text-amber-300/90 font-semibold">
+                  Social Media Icons (Leave blank to hide on website — only links entered below will appear in the footer):
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Instagram URL</label>
+                <input
+                  type="url"
+                  value={footerInfo.instagram || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, instagram: e.target.value })}
+                  placeholder="https://instagram.com/..."
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Facebook URL</label>
+                <input
+                  type="url"
+                  value={footerInfo.facebook || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, facebook: e.target.value })}
+                  placeholder="https://facebook.com/..."
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">Twitter / X URL</label>
+                <input
+                  type="url"
+                  value={footerInfo.twitter || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, twitter: e.target.value })}
+                  placeholder="https://twitter.com/..."
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-1">YouTube URL</label>
+                <input
+                  type="url"
+                  value={footerInfo.youtube || ""}
+                  onChange={(e) => setFooterInfo({ ...footerInfo, youtube: e.target.value })}
+                  placeholder="https://youtube.com/..."
+                  className="w-full bg-black/50 border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={fetchData}
+                  className="px-4 py-2 border border-white/[0.1] rounded-xl text-xs font-medium text-slate-400 hover:bg-white/[0.05] transition"
+                >
+                  Reset
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-6 py-2.5 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:brightness-110 text-black rounded-xl text-xs font-bold shadow-luxury-glow transition flex items-center gap-2"
+                >
+                  {submitting ? (
+                    <>
+                      <LoaderCircle className="w-4 h-4 animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Save Footer &amp; Contact Info</span>
                     </>
                   )}
                 </button>
